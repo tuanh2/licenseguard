@@ -20,14 +20,14 @@ import {
   normalizeMapRecord,
   writeAndWaitAccepted,
 } from "./lib/genlayer";
-import { Ascii3DCanvas } from "./components/Ascii3DCanvas";
-import { LenticularCard, LenticularPolicy } from "./components/LenticularCard";
+import { ProvenanceScanner } from "./components/ProvenanceScanner";
+import { PolicyAuditCard, PolicyItem } from "./components/PolicyAuditCard";
 
 type TabId = "register" | "audit" | "revoke";
 
-const PREVIEW_POLICY: LenticularPolicy = {
+const SAMPLE_POLICY: PolicyItem = {
   policy_ref: "sample-sdk-mit-v1",
-  project_name: "Preview Card — Click Flip icon or hover to test Lenticular Shift",
+  project_name: "Preview Certificate — Expand Provenance Matrix to inspect gates",
   allowed_family: "PERMISSIVE_MIT_APACHE",
   verdict: "COMPLIANT",
   detected_license: "MIT",
@@ -52,14 +52,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>("register");
 
   const [totalPolicies, setTotalPolicies] = useState<number>(0);
-  const [policies, setPolicies] = useState<LenticularPolicy[]>([]);
+  const [policies, setPolicies] = useState<PolicyItem[]>([]);
   const [syncing, setSyncing] = useState<boolean>(false);
 
   const [txStatus, setTxStatus] = useState<string>("");
   const [lastTxHash, setLastTxHash] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
 
-  // Form states
   const [policyRef, setPolicyRef] = useState("");
   const [projectName, setProjectName] = useState("");
   const [allowedFamily, setAllowedFamily] = useState("PERMISSIVE_MIT_APACHE");
@@ -97,7 +96,7 @@ export default function App() {
             functionName: "get_policy",
             args: [id],
           });
-          return normalizeMapRecord<LenticularPolicy>(rec);
+          return normalizeMapRecord<PolicyItem>(rec);
         })
       );
       setPolicies(loaded);
@@ -184,35 +183,36 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen aurora-mesh bg-[#090A0F] text-[#F8FAFC]">
-      <header className="sticky top-0 z-30 border-b aurora-border bg-[#090A0F]/85 backdrop-blur-md">
+    <div className="min-h-screen swiss-dot-grid bg-[#F6F7F9] text-slate-900">
+      {/* Masthead */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C6CFFF]/35 bg-[#11131D] shadow-inner">
-              <ShieldCheck className="h-5 w-5 text-[#FFE3E8]" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+              <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-display text-lg font-bold tracking-tight text-white">LicenseGuard</h1>
-              <p className="text-xs text-slate-400">Open-Source License &amp; Provenance Attestation</p>
+              <h1 className="text-lg font-extrabold tracking-tight text-slate-900">LicenseGuard</h1>
+              <p className="text-xs text-slate-500">On-Chain SPDX &amp; Software Provenance Attestation</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full border border-[#8EB7FF]/35 bg-[#8EB7FF]/10 px-3 py-1 text-xs font-medium text-[#C6CFFF]">
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
               StudioNet
             </span>
             <a
               href={`${EXPLORER_BASE}/${contractAddress}`}
               target="_blank"
               rel="noreferrer"
-              className="btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-lg border aurora-border bg-[#11131D] px-3 py-1.5 text-xs font-mono-code text-slate-200 hover:border-[#8EB7FF]/60"
+              className="btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-mono-code text-slate-700 hover:border-slate-300 hover:bg-white"
             >
               {contractAddress.slice(0, 8)}...{contractAddress.slice(-6)}
-              <ExternalLink className="h-3.5 w-3.5 text-[#8EB7FF]" />
+              <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
             </a>
             <button
               onClick={handleConnect}
-              className="btn-tactile inline-flex cursor-pointer items-center gap-2 rounded-lg aurora-pill-gradient px-3.5 py-1.5 text-xs font-semibold text-[#090A0F] hover:brightness-105"
+              className="btn-tactile inline-flex cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
             >
               <Wallet className="h-3.5 w-3.5" />
               {wallet ? `${wallet.slice(0, 6)}...${wallet.slice(-4)}` : "Connect Wallet"}
@@ -222,38 +222,28 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7">
-        {/* Hero Stage: 3D ASCII Core + Aurora Controls */}
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
-          className="grid items-stretch gap-5 lg:grid-cols-12"
-        >
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border aurora-border bg-[#11131D]/85 p-5 lg:col-span-6">
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#FFE3E8]/30 bg-[#FFE3E8]/10 px-3 py-1 text-[11px] font-medium text-[#FFE3E8]">
-                Aurora Blend · SPDX &amp; Copyleft Consensus Gate
-              </div>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Verify Open-Source Licenses On-Chain Before Integration
-              </h2>
-              <p className="text-sm leading-relaxed text-slate-300">
-                Seal commit-pinned LICENSE and manifest files with SHA-256 digests. GenLayer validators fetch both artifacts, enforce full 50k-char coverage, and adjudicate SPDX compatibility without trusting off-chain badges.
-              </p>
-            </div>
+        {/* Asymmetric 2-Column Workspace */}
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          {/* Left Column: Pipeline + Registry Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+            className="space-y-5 lg:col-span-5"
+          >
+            <ProvenanceScanner />
 
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#090A0F]/80 p-3.5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-slate-400">Registered License Policies</p>
-                  <p className="mt-1 font-display text-2xl font-bold tabular-nums text-[#C6CFFF]">{totalPolicies}</p>
+                  <p className="text-xs font-medium text-slate-500">Registered Policies</p>
+                  <p className="text-3xl font-extrabold tabular-nums text-slate-900">{totalPolicies}</p>
                 </div>
                 <button
                   onClick={syncState}
                   disabled={syncing}
                   aria-label="Refresh on-chain state"
-                  className="btn-tactile cursor-pointer rounded-lg border border-white/15 p-2 text-slate-300 hover:border-[#8EB7FF]/60 hover:text-white"
-                  title="Refresh on-chain state"
+                  className="btn-tactile cursor-pointer rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-700 hover:bg-slate-100"
                 >
                   <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
                 </button>
@@ -267,23 +257,208 @@ export default function App() {
                   id="contract-addr"
                   value={addressInput}
                   onChange={(e) => setAddressInput(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-xs font-mono-code text-slate-200 focus:border-[#8EB7FF] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono-code text-slate-800 focus:border-emerald-600 focus:bg-white focus:outline-none"
                   placeholder="0x..."
                 />
                 <button
                   onClick={handleApplyContract}
-                  className="btn-tactile cursor-pointer rounded-lg border border-[#C6CFFF]/35 bg-[#1B1F30] px-3.5 py-2 text-xs font-semibold text-[#C6CFFF] hover:border-[#FFE3E8]/50 hover:text-white"
+                  className="btn-tactile cursor-pointer rounded-lg border border-slate-200 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
                 >
                   Sync
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="lg:col-span-6">
-            <Ascii3DCanvas />
-          </div>
-        </motion.section>
+          {/* Right Column: Action Workbench */}
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.05, ease: EASE_OUT_EXPO }}
+            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7"
+          >
+            <div className="mb-5">
+              <h2 className="text-lg font-bold text-slate-900">Compliance Workbench</h2>
+              <p className="text-xs text-slate-500">
+                Seal commit-pinned LICENSE &amp; manifest digests, run validator SPDX consensus, or revoke a policy.
+              </p>
+            </div>
+
+            <div className="mb-5 inline-flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1">
+              {[
+                { id: "register", label: "1. Register Policy", icon: FileCheck2 },
+                { id: "audit", label: "2. Run License Audit", icon: Scale },
+                { id: "revoke", label: "3. Revoke Policy", icon: Ban },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id as TabId)}
+                    className={`btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                      active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className={`h-3.5 w-3.5 ${active ? "text-emerald-600" : "text-slate-400"}`} />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <AnimatePresence mode="wait">
+              {activeTab === "register" && (
+                <motion.form
+                  key="register"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                  onSubmit={handleRegister}
+                  className="grid gap-4 sm:grid-cols-2"
+                >
+                  <label className="space-y-1 text-xs font-semibold text-slate-700">
+                    <span>Policy Ref</span>
+                    <input
+                      required
+                      value={policyRef}
+                      onChange={(e) => setPolicyRef(e.target.value)}
+                      placeholder="e.g. genlayer-sdk-v1"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-700">
+                    <span>Project Name</span>
+                    <input
+                      required
+                      value={projectName}
+                      onChange={(e) => setProjectName(e.target.value)}
+                      placeholder="e.g. Example Web3 SDK"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">
+                    <span>Allowed License Family</span>
+                    <select
+                      value={allowedFamily}
+                      onChange={(e) => setAllowedFamily(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    >
+                      <option value="PERMISSIVE_MIT_APACHE">PERMISSIVE_MIT_APACHE</option>
+                      <option value="COPYLEFT_GPL">COPYLEFT_GPL</option>
+                      <option value="DUAL_LICENSE">DUAL_LICENSE</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">
+                    <span>Commit-Pinned LICENSE URL</span>
+                    <input
+                      required
+                      value={licenseUrl}
+                      onChange={(e) => setLicenseUrl(e.target.value)}
+                      placeholder="https://raw.githubusercontent.com/<owner>/<repo>/<40-hex-sha>/LICENSE"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono-code font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">
+                    <span>LICENSE SHA-256 Digest</span>
+                    <input
+                      required
+                      value={licenseDigest}
+                      onChange={(e) => setLicenseDigest(e.target.value)}
+                      placeholder="64-character lowercase hex SHA-256"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono-code font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">
+                    <span>Commit-Pinned Manifest URL (package.json / Cargo.toml)</span>
+                    <input
+                      required
+                      value={manifestUrl}
+                      onChange={(e) => setManifestUrl(e.target.value)}
+                      placeholder="https://raw.githubusercontent.com/<owner>/<repo>/<40-hex-sha>/package.json"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono-code font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">
+                    <span>Manifest SHA-256 Digest</span>
+                    <input
+                      required
+                      value={manifestDigest}
+                      onChange={(e) => setManifestDigest(e.target.value)}
+                      placeholder="64-character lowercase hex SHA-256"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono-code font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn-tactile cursor-pointer sm:col-span-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                  >
+                    Register License Policy
+                  </button>
+                </motion.form>
+              )}
+
+              {activeTab === "audit" && (
+                <motion.form
+                  key="audit"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                  onSubmit={handleAudit}
+                  className="space-y-4"
+                >
+                  <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                    <span>Policy Ref to Audit</span>
+                    <input
+                      required
+                      value={auditRef}
+                      onChange={(e) => setAuditRef(e.target.value)}
+                      placeholder="e.g. genlayer-sdk-v1"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn-tactile cursor-pointer w-full rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                  >
+                    Run Validator License Audit
+                  </button>
+                </motion.form>
+              )}
+
+              {activeTab === "revoke" && (
+                <motion.form
+                  key="revoke"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                  onSubmit={handleRevoke}
+                  className="space-y-4"
+                >
+                  <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                    <span>Policy Ref to Revoke (Maintainer / Owner)</span>
+                    <input
+                      required
+                      value={revokeRef}
+                      onChange={(e) => setRevokeRef(e.target.value)}
+                      placeholder="e.g. genlayer-sdk-v1"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-900 focus:border-rose-600 focus:bg-white focus:outline-none"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn-tactile cursor-pointer w-full rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700"
+                  >
+                    Revoke Policy
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </motion.section>
+        </div>
 
         {/* Status / Error Banner */}
         <AnimatePresence>
@@ -295,8 +470,8 @@ export default function App() {
               transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
               className={`rounded-xl border p-3.5 text-sm flex items-center justify-between gap-3 ${
                 errorMsg
-                  ? "border-rose-400/40 bg-rose-500/10 text-rose-200"
-                  : "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                  ? "border-rose-200 bg-rose-50 text-rose-800"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-800"
               }`}
             >
               <div className="flex items-center gap-2 break-all">
@@ -304,7 +479,7 @@ export default function App() {
                 <span>{errorMsg || txStatus}</span>
               </div>
               {lastTxHash && (
-                <span className="shrink-0 font-mono-code text-xs text-slate-300">
+                <span className="shrink-0 font-mono-code text-xs text-slate-600">
                   Tx: {lastTxHash.slice(0, 10)}...{lastTxHash.slice(-6)}
                 </span>
               )}
@@ -312,204 +487,25 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Stepper */}
-        <section className="rounded-2xl border aurora-border bg-[#11131D]/85 p-5">
-          <div className="mb-5 flex flex-wrap gap-2 border-b border-white/10 pb-3.5">
-            {[
-              { id: "register", label: "1. Register Policy", icon: FileCheck2 },
-              { id: "audit", label: "2. Run License Audit", icon: Scale },
-              { id: "revoke", label: "3. Revoke Policy", icon: Ban },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as TabId)}
-                  className={`btn-tactile inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                    active
-                      ? "aurora-pill-gradient text-[#090A0F]"
-                      : "bg-[#090A0F]/80 text-slate-300 hover:text-white border border-white/10"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <AnimatePresence mode="wait">
-            {activeTab === "register" && (
-              <motion.form
-                key="register"
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -8 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                onSubmit={handleRegister}
-                className="grid gap-4 md:grid-cols-3"
-              >
-                <label className="space-y-1.5 text-xs text-slate-300">
-                  <span>Policy Ref</span>
-                  <input
-                    required
-                    value={policyRef}
-                    onChange={(e) => setPolicyRef(e.target.value)}
-                    placeholder="e.g. genlayer-sdk-v1"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <label className="space-y-1.5 text-xs text-slate-300">
-                  <span>Project Name</span>
-                  <input
-                    required
-                    value={projectName}
-                    onChange={(e) => setProjectName(e.target.value)}
-                    placeholder="e.g. Example Web3 SDK"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <label className="space-y-1.5 text-xs text-slate-300">
-                  <span>Allowed License Family</span>
-                  <select
-                    value={allowedFamily}
-                    onChange={(e) => setAllowedFamily(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm text-white focus:border-[#8EB7FF] focus:outline-none"
-                  >
-                    <option value="PERMISSIVE_MIT_APACHE">PERMISSIVE_MIT_APACHE</option>
-                    <option value="COPYLEFT_GPL">COPYLEFT_GPL</option>
-                    <option value="DUAL_LICENSE">DUAL_LICENSE</option>
-                  </select>
-                </label>
-                <label className="space-y-1.5 text-xs text-slate-300 md:col-span-2">
-                  <span>Commit-Pinned LICENSE URL</span>
-                  <input
-                    required
-                    value={licenseUrl}
-                    onChange={(e) => setLicenseUrl(e.target.value)}
-                    placeholder="https://raw.githubusercontent.com/<owner>/<repo>/<40-hex-sha>/LICENSE"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm font-mono-code text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <label className="space-y-1.5 text-xs text-slate-300">
-                  <span>LICENSE SHA-256 Digest</span>
-                  <input
-                    required
-                    value={licenseDigest}
-                    onChange={(e) => setLicenseDigest(e.target.value)}
-                    placeholder="64-char hex SHA-256"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm font-mono-code text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <label className="space-y-1.5 text-xs text-slate-300 md:col-span-2">
-                  <span>Commit-Pinned Manifest URL (package.json / Cargo.toml)</span>
-                  <input
-                    required
-                    value={manifestUrl}
-                    onChange={(e) => setManifestUrl(e.target.value)}
-                    placeholder="https://raw.githubusercontent.com/<owner>/<repo>/<40-hex-sha>/package.json"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm font-mono-code text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <label className="space-y-1.5 text-xs text-slate-300">
-                  <span>Manifest SHA-256 Digest</span>
-                  <input
-                    required
-                    value={manifestDigest}
-                    onChange={(e) => setManifestDigest(e.target.value)}
-                    placeholder="64-char hex SHA-256"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm font-mono-code text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="btn-tactile cursor-pointer md:col-span-3 rounded-lg aurora-pill-gradient px-4 py-2.5 text-sm font-semibold text-[#090A0F] hover:brightness-105"
-                >
-                  Register License Policy
-                </button>
-              </motion.form>
-            )}
-
-            {activeTab === "audit" && (
-              <motion.form
-                key="audit"
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -8 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                onSubmit={handleAudit}
-                className="flex flex-col gap-4 sm:flex-row sm:items-end"
-              >
-                <label className="flex-1 space-y-1.5 text-xs text-slate-300">
-                  <span>Policy Ref to Audit</span>
-                  <input
-                    required
-                    value={auditRef}
-                    onChange={(e) => setAuditRef(e.target.value)}
-                    placeholder="e.g. genlayer-sdk-v1"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="btn-tactile cursor-pointer rounded-lg aurora-pill-gradient px-5 py-2.5 text-sm font-semibold text-[#090A0F] hover:brightness-105"
-                >
-                  Run Validator License Audit
-                </button>
-              </motion.form>
-            )}
-
-            {activeTab === "revoke" && (
-              <motion.form
-                key="revoke"
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -8 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                onSubmit={handleRevoke}
-                className="flex flex-col gap-4 sm:flex-row sm:items-end"
-              >
-                <label className="flex-1 space-y-1.5 text-xs text-slate-300">
-                  <span>Policy Ref to Revoke (Maintainer / Owner)</span>
-                  <input
-                    required
-                    value={revokeRef}
-                    onChange={(e) => setRevokeRef(e.target.value)}
-                    placeholder="e.g. genlayer-sdk-v1"
-                    className="w-full rounded-lg border border-white/15 bg-[#090A0F] px-3 py-2 text-sm text-white focus:border-[#8EB7FF] focus:outline-none"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="btn-tactile cursor-pointer rounded-lg border border-rose-400/50 bg-rose-500/20 px-5 py-2.5 text-sm font-semibold text-rose-200 hover:bg-rose-500/30"
-                >
-                  Revoke Policy
-                </button>
-              </motion.form>
-            )}
-          </AnimatePresence>
-        </section>
-
         {/* Live Attestations */}
-        <section className="rounded-2xl border aurora-border bg-[#11131D]/85 p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-[#FFE3E8]">
-              Live License Attestations ({policies.length})
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
+              On-Chain License Attestations ({policies.length})
             </h2>
-            <span className="text-[11px] text-slate-400">Hover &amp; Flip for Provenance Matrix</span>
+            <span className="text-xs text-slate-500">Click Provenance Matrix to inspect gates</span>
           </div>
           {policies.length === 0 ? (
-            <div className="space-y-3">
-              <p className="text-xs text-slate-400">
-                No on-chain policies yet. Interactive Lenticular Flip preview below:
+            <div className="space-y-2.5">
+              <p className="text-xs text-slate-500">
+                No on-chain policies yet. Interactive Provenance Certificate preview below:
               </p>
-              <LenticularCard policy={PREVIEW_POLICY} />
+              <PolicyAuditCard policy={SAMPLE_POLICY} />
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {policies.map((p) => (
-                <LenticularCard key={p.policy_ref} policy={p} />
+                <PolicyAuditCard key={p.policy_ref} policy={p} />
               ))}
             </div>
           )}
