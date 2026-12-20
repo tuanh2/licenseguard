@@ -1,0 +1,10 @@
+{
+  "network": "studionet",
+  "chainId": 61999,
+  "contract": "LicenseGuard",
+  "contractAddress": "0xf215E986d00117e64041801981EaA69eb203263B",
+  "deployerAddress": "0x6A6916cFe543A8eCA9fC62981C407d4eB997D775",
+  "deployTxHash": "0xb07b82da9252c47a97314eef481d9c6fa75db3712c403329d907633f0703834f",
+  "explorerUrl": "https://explorer-studio.genlayer.com/address/0xf215E986d00117e64041801981EaA69eb203263B",
+  "status": "FINALIZED_ACCEPTED"
+}
